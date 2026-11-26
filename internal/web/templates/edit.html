@@ -1,0 +1,50 @@
+{{define "confirm"}}
+    <fieldset class="confirm">
+      <legend>Confirme que é você</legend>
+      <label>Sua senha <input type="password" name="current_password" maxlength="128" autocomplete="current-password" required></label>
+      <label>Código do app autenticador <input type="text" name="current_code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required></label>
+    </fieldset>
+{{end}}
+{{define "content"}}
+{{with .Target}}
+<section class="card">
+  <h1>Editar usuário</h1>
+  <form method="post" action="/admin/users/{{.ID}}">
+    <input type="hidden" name="csrf" value="{{$.CSRF}}">
+    <label>Nome <input type="text" name="name" value="{{.Name}}" maxlength="80" required></label>
+    <label>E-mail <input type="email" name="email" value="{{.Email}}" maxlength="254" required></label>
+    <label>Role
+      <select name="role">
+        <option value="USER"{{if eq .Role "USER"}} selected{{end}}>USER</option>
+        <option value="ADMIN"{{if eq .Role "ADMIN"}} selected{{end}}>ADMIN</option>
+      </select>
+    </label>
+    <label class="check"><input type="checkbox" name="enabled"{{if .Enabled}} checked{{end}}> Conta ativa</label>
+    {{template "confirm"}}
+    <button type="submit">Salvar</button>
+  </form>
+</section>
+<section class="card">
+  <h2>Verificação em duas etapas</h2>
+  {{if .MFA}}
+  <p>MFA <strong>ativo</strong>. Use o reset se o usuário perdeu o celular e os códigos de recuperação. As sessões dele serão encerradas.</p>
+  <form method="post" action="/admin/users/{{.ID}}/reset-mfa">
+    <input type="hidden" name="csrf" value="{{$.CSRF}}">
+    {{template "confirm"}}
+    <button type="submit">Resetar MFA</button>
+  </form>
+  {{else}}
+  <p>MFA <strong>não configurado</strong>.{{if eq .Role "ADMIN"}} Este admin só poderá administrar depois de ativar.{{end}}</p>
+  {{end}}
+</section>
+<section class="card danger">
+  <h2>Excluir usuário</h2>
+  <form method="post" action="/admin/users/{{.ID}}/delete">
+    <input type="hidden" name="csrf" value="{{$.CSRF}}">
+    {{template "confirm"}}
+    <button type="submit" class="danger">Excluir definitivamente</button>
+  </form>
+</section>
+<p><a href="/users">‹ Voltar</a></p>
+{{end}}
+{{end}}

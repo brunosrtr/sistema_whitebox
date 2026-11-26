@@ -1,0 +1,57 @@
+{{define "content"}}
+{{with .MFA}}
+{{if .Codes}}
+<section class="card">
+  <h1>Guarde seus códigos de recuperação</h1>
+  <p>Cada código funciona <strong>uma única vez</strong>, no lugar do código do app, caso você perca o celular. Eles <strong>não serão mostrados de novo</strong>. Guarde num gerenciador de senhas ou papel.</p>
+  <ol class="codes">{{range .Codes}}<li><code>{{.}}</code></li>{{end}}</ol>
+  <p class="hint">Por segurança, suas outras sessões foram encerradas.</p>
+  <p><a href="/users">Continuar</a></p>
+</section>
+{{else if .Setup}}
+<section class="card">
+  <h1>Configurar verificação em duas etapas</h1>
+  <ol class="steps">
+    <li>Abra um app autenticador (Google Authenticator, Microsoft Authenticator, Authy, 1Password…).</li>
+    <li>Escaneie o QR code ou digite a chave manualmente.</li>
+    <li>Digite o código de 6 dígitos que o app mostrar.</li>
+  </ol>
+  <img class="qr" src="/mfa/qr.png" width="240" height="240" alt="QR code para configurar o app autenticador">
+  <p>Chave manual: <code class="secret">{{.Secret}}</code></p>
+  <form method="post" action="/mfa/confirm">
+    <input type="hidden" name="csrf" value="{{$.CSRF}}">
+    <label>Código do app <input type="text" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required autofocus></label>
+    <button type="submit">Ativar</button>
+  </form>
+  <p class="hint">Esta configuração expira em 10 minutos.</p>
+</section>
+{{else if .Enabled}}
+<section class="card">
+  <h1>Verificação em duas etapas</h1>
+  <p>Status: <strong>ativa</strong>. Códigos de recuperação restantes: <strong>{{.CodesLeft}}</strong>.</p>
+  {{if .Required}}
+  <p class="hint">Para administradores o MFA é obrigatório e não pode ser desativado. Se perder o celular e os códigos, peça a outro admin para resetar.</p>
+  {{else}}
+  <h2>Desativar</h2>
+  <form method="post" action="/mfa/disable">
+    <input type="hidden" name="csrf" value="{{$.CSRF}}">
+    <label>Sua senha <input type="password" name="current_password" maxlength="128" autocomplete="current-password" required></label>
+    <label>Código do app <input type="text" name="current_code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required></label>
+    <button type="submit" class="danger">Desativar MFA</button>
+  </form>
+  {{end}}
+</section>
+{{else}}
+<section class="card">
+  <h1>Verificação em duas etapas</h1>
+  <p>Status: <strong>desativada</strong>.{{if .Required}} <strong>Obrigatória para administradores.</strong>{{end}}</p>
+  <p>Com ela, além da senha, o login pede um código do app autenticador do seu celular. Quem descobrir sua senha não consegue entrar.</p>
+  <form method="post" action="/mfa/setup">
+    <input type="hidden" name="csrf" value="{{$.CSRF}}">
+    <label>Confirme sua senha <input type="password" name="current_password" maxlength="128" autocomplete="current-password" required></label>
+    <button type="submit">Configurar</button>
+  </form>
+</section>
+{{end}}
+{{end}}
+{{end}}

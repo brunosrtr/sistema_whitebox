@@ -1,0 +1,11 @@
+{{define "content"}}
+<section class="card">
+  <h1>Verificação em duas etapas</h1>
+  <form method="post" action="/login/mfa">
+    <label>Código do app autenticador <input type="text" name="code" maxlength="16" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" required autofocus></label>
+    <p class="hint">Digite os 6 dígitos do app. Sem o celular? Use um dos seus códigos de recuperação (formato xxxxx-xxxxx).</p>
+    <button type="submit">Verificar</button>
+  </form>
+  <p class="hint"><a href="/login">Voltar ao login</a></p>
+</section>
+{{end}}

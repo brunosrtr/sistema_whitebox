@@ -1,0 +1,7 @@
+.git
+.secrets
+*.md
+docker-compose.yml
+Caddyfile
+proxy/
+db/

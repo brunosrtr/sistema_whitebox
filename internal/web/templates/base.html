@@ -1,0 +1,33 @@
+{{define "base"}}<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>{{.Title}} · Sistema Seguro</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="/">Sistema Seguro</a>
+  {{if .User}}
+  <nav>
+    <span class="who">{{.User.Name}}{{if .User.AdminRole}} <span class="badge">ADMIN</span>{{end}}</span>
+    <a href="/users">Usuários</a>
+    <a href="/mfa">Segurança</a>
+    <form method="post" action="/logout" class="inline">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <button type="submit" class="link">Sair</button>
+    </form>
+  </nav>
+  {{else}}
+  <nav><a href="/login">Entrar</a><a href="/register">Cadastrar</a></nav>
+  {{end}}
+</header>
+<main>
+  {{if .Msg}}<p class="msg" role="status">{{.Msg}}</p>{{end}}
+  {{if .Error}}<p class="error" role="alert">{{.Error}}</p>{{end}}
+  {{template "content" .}}
+</main>
+</body>
+</html>{{end}}

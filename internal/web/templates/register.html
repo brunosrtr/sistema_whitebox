@@ -1,0 +1,13 @@
+{{define "content"}}
+<section class="card">
+  <h1>Cadastrar</h1>
+  <form method="post" action="/register">
+    <label>Nome <input type="text" name="name" value="{{index .Form "name"}}" maxlength="80" autocomplete="name" required autofocus></label>
+    <label>E-mail <input type="email" name="email" value="{{index .Form "email"}}" maxlength="254" autocomplete="email" required></label>
+    <label>Senha <input type="password" name="password" minlength="12" maxlength="128" autocomplete="new-password" required></label>
+    <label>Confirmar senha <input type="password" name="confirm" minlength="12" maxlength="128" autocomplete="new-password" required></label>
+    <p class="hint">Mínimo de 12 caracteres. Prefira uma frase longa; senhas comuns são recusadas.</p>
+    <button type="submit">Criar conta</button>
+  </form>
+</section>
+{{end}}

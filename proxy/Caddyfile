@@ -1,0 +1,29 @@
+{
+	admin off
+	auto_https disable_redirects
+	# não tenta instalar a CA local no sistema do container (read-only)
+	skip_install_trust
+	servers {
+		# Sem HTTP/3: a porta UDP não é publicada, e anunciar h3 no Alt-Svc
+		# só expõe superfície.
+		protocols h1 h2
+	}
+}
+
+https://localhost:8443 {
+	tls internal
+	request_body {
+		max_size 32KB
+	}
+	# não revela o software do proxy
+	header {
+		-Server
+		-Via
+		defer
+	}
+	reverse_proxy app:8080 {
+		# sobrescreve qualquer X-Real-IP enviado pelo cliente
+		header_up X-Real-IP {remote_host}
+		header_down -Via
+	}
+}

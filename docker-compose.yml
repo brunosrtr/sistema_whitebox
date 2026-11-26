@@ -1,0 +1,101 @@
+name: sistema-seguro
+
+# Todas as imagens base são fixadas por digest (multi-arch), nos Dockerfiles.
+# Para atualizar: docker pull <tag> e troque o digest pelo de
+# `docker image inspect <tag>`.
+
+services:
+  db:
+    build: ./db   # postgres:17-alpine fixado por digest + patches de segurança do Alpine
+    environment:
+      POSTGRES_USER: owner            # dono do schema; só o migrate usa
+      POSTGRES_DB: app
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_owner_password
+    secrets: [db_owner_password, db_app_password]
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+      - ./scripts/db-init.sh:/docker-entrypoint-initdb.d/10-app-role.sh:ro
+    networks: [db]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U owner -d app"]
+      interval: 5s
+      retries: 20
+    cap_drop: [ALL]
+    # mínimo para o entrypoint ajustar permissões e trocar para o usuário postgres
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    pids_limit: 200
+    restart: unless-stopped
+
+  # Aplica o schema com o dono do banco e termina. O app nunca recebe essa
+  # credencial.
+  migrate:
+    build: .
+    command: ["migrate"]
+    environment:
+      DATABASE_URL_FILE: /run/secrets/migrate_database_url
+    secrets: [migrate_database_url]
+    depends_on:
+      db: { condition: service_healthy }
+    networks: [db]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: "no"
+
+  app:
+    build: .
+    environment:
+      DATABASE_URL_FILE: /run/secrets/database_url
+      APP_PEPPER_FILE: /run/secrets/pepper
+      APP_ORIGIN: https://localhost:8443
+      APP_TRUST_PROXY: "true"
+    secrets: [database_url, pepper]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    # Só redes internas: o app não tem rota para a internet. Se um atacante
+    # conseguisse executar código nele, não teria como exfiltrar dados nem
+    # abrir uma conexão reversa.
+    networks: [db, edge]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    pids_limit: 100
+    restart: unless-stopped
+
+  proxy:
+    build: ./proxy   # Caddy compilado aqui, distroless, não-root (ver proxy/main.go)
+    # Só no loopback por padrão. Para expor na rede: BIND_ADDR=0.0.0.0 docker compose up -d
+    ports: ["${BIND_ADDR:-127.0.0.1}:8443:8443"]
+    volumes:
+      - caddydata:/data
+      - caddyconfig:/config
+    depends_on: [app]
+    networks: [public, edge]
+    read_only: true
+    cap_drop: [ALL]   # não-root na porta 8443: nenhuma capability necessária
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    pids_limit: 100
+    restart: unless-stopped
+
+networks:
+  db:
+    internal: true   # banco sem rota para fora; só migrate e app o alcançam
+  edge:
+    internal: true   # proxy <-> app, sem saída para a internet
+  public: {}         # só o proxy, para publicar a porta 8443
+
+volumes:
+  dbdata: {}
+  caddydata: {}
+  caddyconfig: {}
+
+secrets:
+  db_owner_password: { file: ./.secrets/db_owner_password }
+  db_app_password: { file: ./.secrets/db_app_password }
+  migrate_database_url: { file: ./.secrets/migrate_database_url }
+  database_url: { file: ./.secrets/database_url }
+  pepper: { file: ./.secrets/pepper }

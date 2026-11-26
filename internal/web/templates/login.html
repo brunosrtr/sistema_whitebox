@@ -1,0 +1,11 @@
+{{define "content"}}
+<section class="card">
+  <h1>Entrar</h1>
+  <form method="post" action="/login">
+    <label>E-mail <input type="email" name="email" value="{{index .Form "email"}}" maxlength="254" autocomplete="username" required autofocus></label>
+    <label>Senha <input type="password" name="password" maxlength="128" autocomplete="current-password" required></label>
+    <button type="submit">Entrar</button>
+  </form>
+  <p class="hint">Não tem conta? <a href="/register">Cadastre-se</a>.</p>
+</section>
+{{end}}

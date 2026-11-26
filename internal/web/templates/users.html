@@ -1,0 +1,32 @@
+{{define "content"}}
+<h1>Usuários</h1>
+<div class="table-wrap">
+<table>
+  <thead>
+    <tr><th>Nome</th><th>E-mail</th>{{if .User.IsAdmin}}<th>Role</th><th>Status</th><th>MFA</th><th>Criado em</th><th></th>{{end}}</tr>
+  </thead>
+  <tbody>
+  {{$admin := .User.IsAdmin}}
+  {{range .Users}}
+    <tr>
+      <td>{{.Name}}</td><td>{{.Email}}</td>
+      {{if $admin}}
+      <td>{{.Role}}</td>
+      <td>{{if .Enabled}}Ativo{{else}}Desativado{{end}}</td>
+      <td>{{if .MFA}}Ativo{{else}}—{{end}}</td>
+      <td>{{.Created}}</td>
+      <td><a href="/admin/users/{{.ID}}">Editar</a></td>
+      {{end}}
+    </tr>
+  {{else}}
+    <tr><td colspan="7">Nenhum usuário.</td></tr>
+  {{end}}
+  </tbody>
+</table>
+</div>
+<nav class="pager">
+  {{if .Prev}}<a href="/users?page={{.Prev}}">‹ Anterior</a>{{end}}
+  <span>Página {{.Page}} de {{.Pages}}</span>
+  {{if .Next}}<a href="/users?page={{.Next}}">Próxima ›</a>{{end}}
+</nav>
+{{end}}
